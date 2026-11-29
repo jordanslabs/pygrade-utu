@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   Award,
-  CheckCircle2,
   Crown,
   Medal,
   RefreshCw,
@@ -10,8 +9,8 @@ import {
   Users,
 } from 'lucide-react';
 import {
-  fetchRecordsWithStatus,
-  type StudentRecord,
+  fetchPublicLeaderboard,
+  type PublicLeaderboardRecord,
   type SyncStatus,
 } from '../services/recordService';
 
@@ -24,7 +23,7 @@ export function LeaderboardSection({
   currentStudentNim,
   refreshTrigger,
 }: LeaderboardSectionProps) {
-  const [records, setRecords] = useState<StudentRecord[]>([]);
+  const [records, setRecords] = useState<PublicLeaderboardRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
@@ -32,7 +31,7 @@ export function LeaderboardSection({
   const loadLeaderboard = async () => {
     setIsLoading(true);
     try {
-      const { records: data, status } = await fetchRecordsWithStatus();
+      const { records: data, status } = await fetchPublicLeaderboard(currentStudentNim);
       setSyncStatus(status);
 
       // Urutkan: rata_rata tertinggi descending, tie-breaker: updated_at tercepat ascending
@@ -54,31 +53,7 @@ export function LeaderboardSection({
 
   useEffect(() => {
     loadLeaderboard();
-  }, [refreshTrigger]);
-
-  // Fungsi penyamaran NIM untuk privasi audiens kelas / proyektor
-  const maskNim = (nim: string, isSelf: boolean): string => {
-    if (isSelf) return nim;
-    if (nim.length >= 8) {
-      return `${nim.slice(0, 6)}***${nim.slice(-3)}`;
-    }
-    if (nim.length > 4) {
-      return `${nim.slice(0, 3)}***${nim.slice(-2)}`;
-    }
-    return `${nim}***`;
-  };
-
-  // Fungsi penyamaran nama untuk proyektor kelas
-  const maskName = (name: string, isSelf: boolean): string => {
-    if (isSelf) return name;
-    const parts = name.trim().split(/\s+/);
-    if (parts.length === 1) {
-      return parts[0].length > 3 ? `${parts[0].slice(0, 3)}***` : parts[0];
-    }
-    const first = parts[0];
-    const secondInitial = parts[1][0] ?? '';
-    return `${first} ${secondInitial}***`;
-  };
+  }, [refreshTrigger, currentStudentNim]);
 
   const top10 = records.slice(0, 10);
 
@@ -132,7 +107,7 @@ export function LeaderboardSection({
           </h2>
           <p className="text-xs sm:text-sm text-[#0f2f63]/70 leading-relaxed">
             Daftar 10 mahasiswa terbaik berdasarkan nilai rata-rata modul praktikum Python dan
-            kecepatan penyelesaian tugas. Data tersinkronisasi otomatis dari database cloud Supabase.
+            kecepatan penyelesaian tugas. Data tersinkronisasi otomatis dari database cloud Supabase dengan penyamaran identitas aman di sisi server.
           </p>
         </div>
 
@@ -141,7 +116,7 @@ export function LeaderboardSection({
             <div className="text-[11px] text-[#0f2f63]/60 hidden sm:block text-right">
               <span className="block font-medium">
                 {syncStatus.source === 'supabase' && syncStatus.isConnected
-                  ? '🟢 Live Cloud Supabase'
+                  ? '🟢 Live Cloud Supabase (RPC Aman)'
                   : '🟡 Penyimpanan Lokal'}
               </span>
               <span className="text-[10px] font-mono">
@@ -154,7 +129,7 @@ export function LeaderboardSection({
             type="button"
             onClick={loadLeaderboard}
             disabled={isLoading}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e6e8ec] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#0f2f63] hover:bg-[#f4f4f4] transition-colors shadow-xs disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#e6e8ec] bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#0f2f63] hover:bg-[#f4f4f4] transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin text-[#2563c9]' : ''}`}
@@ -185,7 +160,7 @@ export function LeaderboardSection({
                     Posisi
                   </th>
                   <th scope="col" className="px-4 py-3.5">
-                    Mahasiswa (Identitas Terproteksi)
+                    Mahasiswa (Server-Side Masking)
                   </th>
                   <th scope="col" className="px-4 py-3.5 text-center">
                     Modul Lulus
@@ -201,9 +176,7 @@ export function LeaderboardSection({
               <tbody className="divide-y divide-[#e6e8ec] bg-white">
                 {top10.map((record, index) => {
                   const rank = index + 1;
-                  const isSelf = Boolean(
-                    currentStudentNim && record.nim === currentStudentNim
-                  );
+                  const isSelf = Boolean(record.is_self);
 
                   // Hitung jumlah modul yang lulus (skor >= 70)
                   const passedModulesCount = [
@@ -215,7 +188,7 @@ export function LeaderboardSection({
 
                   return (
                     <tr
-                      key={record.nim}
+                      key={`${record.nim_display}-${index}`}
                       className={`transition-colors ${
                         isSelf
                           ? 'bg-[#eaf1fd]/70 font-medium'
@@ -237,7 +210,7 @@ export function LeaderboardSection({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="font-semibold text-[#0f2f63] truncate">
-                                {maskName(record.nama, isSelf)}
+                                {record.nama_display}
                               </span>
                               {isSelf && (
                                 <span className="inline-flex items-center gap-0.5 rounded-full bg-[#2563c9] px-2 py-0.5 text-[10px] font-semibold text-white">
@@ -247,7 +220,7 @@ export function LeaderboardSection({
                               )}
                             </div>
                             <span className="font-mono text-[11px] text-[#0f2f63]/60 block">
-                              NIM: {maskNim(record.nim, isSelf)}
+                              NIM: {record.nim_display}
                             </span>
                           </div>
                         </div>
@@ -316,7 +289,7 @@ export function LeaderboardSection({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0f2f63]/60 px-1">
           <p>
-            *Identitas NIM dan nama mahasiswa disamarkan untuk menjaga privasi akademik saat ditampilkan pada proyektor presentasi kelas.
+            *Identitas NIM dan nama mahasiswa disamarkan secara aman di sisi database server untuk menjaga privasi akademik saat ditampilkan pada proyektor presentasi kelas.
           </p>
           <div className="flex items-center gap-3">
             <span className="flex items-center gap-1">

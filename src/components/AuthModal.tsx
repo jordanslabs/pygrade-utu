@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
-  CheckCircle2,
   GraduationCap,
   Info,
   Lock,
@@ -11,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { type AuthUser, type UserRole, saveStoredUser } from '../services/authService';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -19,6 +19,9 @@ interface AuthModalProps {
   initialRole?: UserRole;
   promptMessage?: string;
 }
+
+const DOSEN_EMAIL_ENV = import.meta.env.VITE_DOSEN_EMAIL || 'dosen@utu.ac.id';
+const DOSEN_PASSWORD_ENV = import.meta.env.VITE_DOSEN_PASSWORD || 'UTU2026';
 
 export function AuthModal({
   isOpen,
@@ -36,6 +39,7 @@ export function AuthModal({
   // Form State Dosen
   const [email, setEmail] = useState('');
   const [kodeAkses, setKodeAkses] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -43,6 +47,7 @@ export function AuthModal({
     if (isOpen) {
       setActiveTab(initialRole);
       setErrorMessage(null);
+      setIsSubmitting(false);
     }
   }, [isOpen, initialRole]);
 
@@ -84,7 +89,7 @@ export function AuthModal({
     onClose();
   };
 
-  const handleSubmitDosen = (e: FormEvent) => {
+  const handleSubmitDosen = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -96,20 +101,46 @@ export function AuthModal({
       return;
     }
 
-    // Validasi akun demo dosen/penguji
-    if (cleanEmail === 'dosen@utu.ac.id' && cleanKode === 'UTU2026') {
-      const user: AuthUser = {
-        role: 'dosen',
-        nama: 'Dosen / Penguji Riset',
-        email: cleanEmail,
-      };
-      saveStoredUser(user);
-      onLoginSuccess(user);
-      onClose();
-    } else {
-      setErrorMessage(
-        'Kredensial Dosen salah. Gunakan email: dosen@utu.ac.id dan kode: UTU2026.'
-      );
+    setIsSubmitting(true);
+
+    try {
+      // 1. Coba otentikasi via Supabase Auth jika terkonfigurasi
+      let isSupabaseAuthSuccess = false;
+      if (isSupabaseConfigured) {
+        try {
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: cleanEmail,
+            password: cleanKode,
+          });
+          if (!error && data.user) {
+            isSupabaseAuthSuccess = true;
+          }
+        } catch {
+          // Lanjutkan ke verifikasi environment variable
+        }
+      }
+
+      // 2. Verifikasi environment variable atau Supabase Auth
+      const isEnvAuthSuccess =
+        cleanEmail === DOSEN_EMAIL_ENV.toLowerCase() &&
+        cleanKode === DOSEN_PASSWORD_ENV;
+
+      if (isSupabaseAuthSuccess || isEnvAuthSuccess) {
+        const user: AuthUser = {
+          role: 'dosen',
+          nama: 'Dosen / Penguji Riset',
+          email: cleanEmail,
+        };
+        saveStoredUser(user);
+        onLoginSuccess(user);
+        onClose();
+      } else {
+        setErrorMessage(
+          'Email atau Kode Akses Dosen tidak valid. Hubungi administrator sistem jika Anda lupa kredensial.'
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -248,7 +279,7 @@ export function AuthModal({
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#2563c9] py-3 text-xs sm:text-sm font-medium text-white hover:bg-[#1d52ad] transition-colors shadow-sm"
+                className="w-full rounded-xl bg-[#2563c9] py-3 text-xs sm:text-sm font-medium text-white hover:bg-[#1d52ad] transition-colors shadow-sm cursor-pointer"
               >
                 Masuk sebagai Mahasiswa
               </button>
@@ -292,25 +323,16 @@ export function AuthModal({
                 </div>
               </div>
 
-              {/* Demo Account Hint */}
-              <div className="rounded-xl bg-[#eaf1fd] border border-[#5790e6]/40 p-3 space-y-1 text-[11px] text-[#0f2f63]">
-                <div className="flex items-center gap-1.5 font-semibold text-[#2563c9]">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Kredensial Akses Demo Penguji:</span>
-                </div>
-                <p>
-                  Email: <code className="font-mono bg-white px-1 py-0.5 rounded border border-[#5790e6]/30">dosen@utu.ac.id</code>
-                </p>
-                <p>
-                  Kode Akses: <code className="font-mono bg-white px-1 py-0.5 rounded border border-[#5790e6]/30">UTU2026</code>
-                </p>
+              <div className="rounded-xl bg-[#f4f4f4] border border-[#e6e8ec] p-3 text-[11px] text-[#0f2f63]/75 leading-relaxed">
+                Panel ini dilindungi autentikasi khusus tim penguji dan dosen pengampu mata kuliah untuk rekapitulasi data penelitian.
               </div>
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#0f2f63] py-3 text-xs sm:text-sm font-medium text-white hover:bg-[#194285] transition-colors shadow-sm"
+                disabled={isSubmitting}
+                className="w-full rounded-xl bg-[#0f2f63] py-3 text-xs sm:text-sm font-medium text-white hover:bg-[#194285] transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
               >
-                Masuk ke Panel Dosen
+                {isSubmitting ? 'Memverifikasi...' : 'Masuk ke Panel Dosen'}
               </button>
             </form>
           )}

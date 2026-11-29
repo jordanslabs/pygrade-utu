@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Award,
   CheckCircle2,
+  Copy,
   Download,
+  ExternalLink,
   Printer,
+  QrCode,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import type { AuthUser } from '../services/authService';
 import type { Problem } from '../data/problems';
+import { generateCertificateCode } from '../utils/certificateUtils';
+import { generateQRMatrix, drawQRToCanvas } from '../utils/qrCode';
 
 interface CertificateModalProps {
   isOpen: boolean;
@@ -27,6 +32,7 @@ export function CertificateModal({
 }: CertificateModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   // Periksa nilai dan predikat
   const scores = problems.map((p) => solvedScores[p.id] ?? 0);
@@ -51,7 +57,8 @@ export function CertificateModal({
     year: 'numeric',
   }).format(new Date());
 
-  const certificateNumber = `PYG-UTU-2026-${studentNim}`;
+  const certificateNumber = generateCertificateCode(studentNim, averageScore);
+  const verificationUrl = `https://pygrade-utu.vercel.app/?verify=${certificateNumber}`;
 
   // Close on Escape
   useEffect(() => {
@@ -122,83 +129,79 @@ export function CertificateModal({
       ctx.fill();
     });
 
-    // 6. Header Institusi
+    // 6. Header Platform Evaluasi
     ctx.textAlign = 'center';
     ctx.fillStyle = '#0f294a';
-    ctx.font = 'bold 24px "Onest", "Segoe UI", sans-serif';
+    ctx.font = 'bold 22px "Onest", "Segoe UI", sans-serif';
     ctx.letterSpacing = '3px';
-    ctx.fillText(
-      'PROGRAM STUDI TEKNOLOGI INFORMASI · FAKULTAS TEKNIK',
-      W / 2,
-      140
-    );
+    ctx.fillText('SISTEM EVALUASI MANDIRI PRAKTIKUM · PLATFORM PYGRADE UTU', W / 2, 135);
 
     ctx.fillStyle = '#2563c9';
-    ctx.font = '600 28px "Onest", "Segoe UI", sans-serif';
-    ctx.letterSpacing = '4px';
-    ctx.fillText('UNIVERSITAS TEUKU UMAR', W / 2, 180);
+    ctx.font = '600 26px "Onest", "Segoe UI", sans-serif';
+    ctx.letterSpacing = '3px';
+    ctx.fillText('LABORATORIUM PEMROGRAMAN KOMPUTER', W / 2, 175);
 
     // Garis Pemisah Emas di Header
     ctx.strokeStyle = '#d4af37';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(W / 2 - 200, 210);
-    ctx.lineTo(W / 2 + 200, 210);
+    ctx.moveTo(W / 2 - 200, 205);
+    ctx.lineTo(W / 2 + 200, 205);
     ctx.stroke();
 
-    // 7. Judul Sertifikat
+    // 7. Judul Sertifikat Sesuai Audit
     ctx.fillStyle = '#0f294a';
-    ctx.font = 'bold 56px "Onest", "Segoe UI", serif';
-    ctx.letterSpacing = '2px';
-    ctx.fillText('SERTIFIKAT KELULUSAN', W / 2, 290);
+    ctx.font = 'bold 44px "Onest", "Segoe UI", serif';
+    ctx.letterSpacing = '1px';
+    ctx.fillText('SERTIFIKAT PENYELESAIAN LATIHAN MANDIRI', W / 2, 275);
 
     ctx.fillStyle = '#b48318';
-    ctx.font = 'bold 28px "Onest", "Segoe UI", sans-serif';
+    ctx.font = 'bold 26px "Onest", "Segoe UI", sans-serif';
     ctx.letterSpacing = '1.5px';
-    ctx.fillText('PRAKTIKUM PEMROGRAMAN PYTHON', W / 2, 335);
+    ctx.fillText('PRAKTIKUM PEMROGRAMAN PYTHON (PLATFORM PYGRADE UTU)', W / 2, 320);
 
     ctx.fillStyle = '#6b7280';
     ctx.font = '18px "JetBrains Mono", monospace';
     ctx.letterSpacing = '1px';
-    ctx.fillText(`Nomor Registrasi: ${certificateNumber}`, W / 2, 375);
+    ctx.fillText(`Kode Registrasi Unik: ${certificateNumber}`, W / 2, 360);
 
     // 8. Teks Penghargaan & Penerima
     ctx.fillStyle = '#374151';
-    ctx.font = 'italic 24px "Onest", "Segoe UI", serif';
+    ctx.font = 'italic 22px "Onest", "Segoe UI", serif';
     ctx.letterSpacing = '0px';
-    ctx.fillText('Diberikan dengan penuh apresiasi kepada:', W / 2, 450);
+    ctx.fillText('Diberikan sebagai bukti penyelesaian latihan mandiri kepada:', W / 2, 435);
 
     // Nama Mahasiswa
     ctx.fillStyle = '#0f294a';
-    ctx.font = 'bold 54px "Onest", "Segoe UI", sans-serif';
-    ctx.fillText(studentNama, W / 2, 530);
+    ctx.font = 'bold 52px "Onest", "Segoe UI", sans-serif';
+    ctx.fillText(studentNama, W / 2, 510);
 
     // Garis Emas Penegasan Nama
     const textWidth = ctx.measureText(studentNama).width;
     ctx.strokeStyle = '#d4af37';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(W / 2 - Math.max(textWidth / 2 + 40, 240), 555);
-    ctx.lineTo(W / 2 + Math.max(textWidth / 2 + 40, 240), 555);
+    ctx.moveTo(W / 2 - Math.max(textWidth / 2 + 40, 240), 535);
+    ctx.lineTo(W / 2 + Math.max(textWidth / 2 + 40, 240), 535);
     ctx.stroke();
 
     // NIM Mahasiswa
     ctx.fillStyle = '#1d4ed8';
     ctx.font = 'bold 24px "JetBrains Mono", monospace';
-    ctx.fillText(`NIM: ${studentNim}`, W / 2, 600);
+    ctx.fillText(`NIM: ${studentNim}`, W / 2, 580);
 
     // 9. Paragraf Pernyataan Capaian
     ctx.fillStyle = '#1f2937';
-    ctx.font = '22px "Onest", "Segoe UI", sans-serif';
+    ctx.font = '21px "Onest", "Segoe UI", sans-serif';
     ctx.fillText(
-      'Telah berhasil menyelesaikan dan lulus seluruh 4 modul evaluasi pemrograman Python',
+      'Telah berhasil menyelesaikan dan lulus seluruh 4 modul latihan praktikum pemrograman Python',
       W / 2,
-      670
+      645
     );
     ctx.fillText(
-      'berbasis Automated Test Case pada platform laboratorium terisolasi PyGrade UTU dengan hasil:',
+      'berbasis CPython 3.11 WebAssembly Sandbox pada platform evaluasi mandiri PyGrade UTU dengan capaian:',
       W / 2,
-      705
+      680
     );
 
     // 10. Kartu Nilai & Predikat di Tengah
@@ -206,78 +209,75 @@ export function CertificateModal({
     ctx.strokeStyle = '#e5e7eb';
     ctx.lineWidth = 2;
     const badgeW = 680;
-    const badgeH = 100;
+    const badgeH = 95;
     const badgeX = (W - badgeW) / 2;
-    const badgeY = 745;
+    const badgeY = 715;
     ctx.beginPath();
     ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 16);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#0f294a';
-    ctx.font = 'bold 32px "Onest", "Segoe UI", sans-serif';
-    ctx.fillText(`Nilai Akhir: ${averageScore} / 100`, W / 2, 790);
+    ctx.font = 'bold 30px "Onest", "Segoe UI", sans-serif';
+    ctx.fillText(`Nilai Rata-Rata Akhir: ${averageScore} / 100`, W / 2, 755);
 
     ctx.fillStyle = '#059669';
-    ctx.font = '600 20px "Onest", "Segoe UI", sans-serif';
-    ctx.fillText(`Predikat: ${predicate}`, W / 2, 825);
+    ctx.font = '600 19px "Onest", "Segoe UI", sans-serif';
+    ctx.fillText(`Predikat Kelulusan: ${predicate}`, W / 2, 790);
 
-    // 11. Footer: Stempel Verifikasi Digital (Kiri) & Tanda Tangan (Kanan)
-    // Sisi Kiri: Badge Verifikasi
-    const stampX = 340;
-    const stampY = 1060;
-    ctx.save();
-    ctx.strokeStyle = '#0b6e97';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(stampX, stampY, 70, 0, Math.PI * 2);
-    ctx.stroke();
+    // 11. Footer Kiri: QR Code Verifikasi Digital
+    const qrSize = 130;
+    const qrX = 280;
+    const qrY = 960;
+    try {
+      const qrMatrix = generateQRMatrix(verificationUrl);
+      drawQRToCanvas(ctx, qrMatrix, qrX, qrY, qrSize, '#0f294a', '#ffffff');
 
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(stampX, stampY, 62, 0, Math.PI * 2);
-    ctx.stroke();
+      // Bingkai QR code
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(qrX - 4, qrY - 4, qrSize + 8, qrSize + 8);
+    } catch (e) {
+      console.warn('Gagal render QR ke canvas:', e);
+    }
 
-    ctx.fillStyle = '#0b6e97';
-    ctx.font = 'bold 13px "Onest", sans-serif';
-    ctx.letterSpacing = '1px';
-    ctx.fillText('PYGRADE ENGINE', stampX, stampY - 18);
-    ctx.fillText('VERIFIED PASS', stampX, stampY + 2);
-    ctx.font = '10px "JetBrains Mono", monospace';
-    ctx.fillText('AUTOGRADE UTU', stampX, stampY + 22);
-    ctx.restore();
+    ctx.fillStyle = '#0f294a';
+    ctx.font = 'bold 15px "Onest", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Pindai untuk Verifikasi Otentisitas', qrX + qrSize / 2, qrY + qrSize + 28);
+    ctx.fillStyle = '#6b7280';
+    ctx.font = '12px "JetBrains Mono", monospace';
+    ctx.fillText(`pygrade-utu.vercel.app/?verify=${certificateNumber}`, qrX + qrSize / 2, qrY + qrSize + 48);
+
+    // 12. Footer Kanan: Pernyataan Penerbitan Otomatis Sistem
+    const sigX = W - 420;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#4b5563';
+    ctx.font = '18px "Onest", "Segoe UI", sans-serif';
+    ctx.fillText(`Diterbitkan pada: ${issueDateFormatted}`, sigX, 990);
+
+    // Pernyataan pengesahan otomatis (sesuai rekomendasi audit)
+    ctx.fillStyle = '#1e3a8a';
+    ctx.font = 'bold 18px "Onest", sans-serif';
+    ctx.fillText('Pengesahan Dokumen Digital:', sigX, 1030);
 
     ctx.fillStyle = '#4b5563';
-    ctx.font = '14px "Onest", sans-serif';
-    ctx.fillText('Terverifikasi Sistem Otomatis', stampX, 1165);
-    ctx.font = '12px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#9ca3af';
-    ctx.fillText('SHA256: VALID-AUTHENTIC', stampX, 1185);
+    ctx.font = 'italic 16px "Onest", sans-serif';
+    ctx.fillText('Diterbitkan secara otomatis oleh Sistem Evaluasi Mandiri', sigX, 1065);
+    ctx.fillText('PyGrade UTU sebagai bukti penyelesaian seluruh modul latihan.', sigX, 1092);
 
-    // Sisi Kanan: Tanda Tangan Dosen / Koordinator
-    const sigX = W - 380;
-    ctx.fillStyle = '#374151';
-    ctx.font = '20px "Onest", "Segoe UI", sans-serif';
-    ctx.fillText(`Meulaboh, ${issueDateFormatted}`, sigX, 980);
-    ctx.fillText('Koordinator Praktikum Pemrograman,', sigX, 1010);
-
-    // Placeholder tanda tangan rapi
-    ctx.strokeStyle = '#0f294a';
+    // Garis Penutup
+    ctx.strokeStyle = '#d4af37';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(sigX - 120, 1120);
-    ctx.lineTo(sigX + 120, 1120);
+    ctx.moveTo(sigX - 160, 1120);
+    ctx.lineTo(sigX + 160, 1120);
     ctx.stroke();
 
     ctx.fillStyle = '#0f294a';
-    ctx.font = 'bold 20px "Onest", sans-serif';
-    ctx.fillText('Tim Dosen Pemrograman Python', sigX, 1150);
-
-    ctx.fillStyle = '#6b7280';
-    ctx.font = '16px "Onest", sans-serif';
-    ctx.fillText('Program Studi Teknologi Informasi UTU', sigX, 1175);
-  }, [isOpen, user, problems, solvedScores, averageScore, predicate, issueDateFormatted, certificateNumber]);
+    ctx.font = 'bold 16px "JetBrains Mono", monospace';
+    ctx.fillText('PYGRADE ENGINE · SHA256 VALIDATED', sigX, 1145);
+  }, [isOpen, user, problems, solvedScores, averageScore, predicate, issueDateFormatted, certificateNumber, verificationUrl]);
 
   const handleDownloadPng = () => {
     const canvas = canvasRef.current;
@@ -287,7 +287,7 @@ export function CertificateModal({
     try {
       const dataUrl = canvas.toDataURL('image/png');
       const a = document.createElement('a');
-      a.download = `e-Sertifikat-PyGrade-${studentNim}.png`;
+      a.download = `Sertifikat-Latihan-Mandiri-${studentNim}.png`;
       a.href = dataUrl;
       document.body.appendChild(a);
       a.click();
@@ -303,7 +303,17 @@ export function CertificateModal({
     window.print();
   };
 
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(verificationUrl).then(() => {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    });
+  };
+
   if (!isOpen || !user) return null;
+
+  // Generate SVG QR Matrix for web view
+  const qrMatrix = generateQRMatrix(verificationUrl);
 
   return (
     <div
@@ -325,12 +335,12 @@ export function CertificateModal({
             <div>
               <h2
                 id="certificate-modal-title"
-                className="text-base sm:text-xl font-medium text-white"
+                className="text-base sm:text-lg font-medium text-white"
               >
-                e-Sertifikat Kelulusan Praktikum
+                SERTIFIKAT PENYELESAIAN LATIHAN MANDIRI
               </h2>
               <p className="text-xs text-white/70">
-                Resmi diterbitkan oleh Program Studi Teknologi Informasi · Universitas Teuku Umar
+                Diterbitkan secara otomatis oleh Sistem Evaluasi Mandiri PyGrade UTU
               </p>
             </div>
           </div>
@@ -339,7 +349,7 @@ export function CertificateModal({
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20 transition-colors cursor-pointer"
               title="Cetak atau Simpan PDF"
             >
               <Printer className="h-3.5 w-3.5" />
@@ -350,163 +360,171 @@ export function CertificateModal({
               type="button"
               onClick={handleDownloadPng}
               disabled={isExporting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563c9] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#3171d8] transition-colors shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563c9] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#1d52ad] transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+              title="Unduh Sertifikat Format PNG Berkualitas Tinggi"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>{isExporting ? 'Memproses...' : 'Unduh (.PNG)'}</span>
+              <span>{isExporting ? 'Mengekspor...' : 'Unduh PNG HD'}</span>
             </button>
 
             <button
               type="button"
               onClick={onClose}
-              aria-label="Tutup pratinjau sertifikat"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white hover:bg-white/20 transition-colors ml-1"
+              aria-label="Tutup jendela sertifikat"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white hover:bg-white/20 transition-colors shrink-0 ml-1 cursor-pointer"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* Certificate Display Area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-[#f4f6fa] flex flex-col items-center justify-center">
-          {/* Certificate Card Preview (Interactive & Responsive) */}
-          <div
-            id="certificate-print-area"
-            className="w-full max-w-[940px] min-h-[520px] sm:min-h-0 sm:aspect-[1.414/1] bg-[#faf9f5] rounded-xl border-[6px] sm:border-[12px] border-[#0f294a] shadow-xl p-4 sm:p-8 lg:p-10 flex flex-col justify-between relative overflow-hidden text-[#0f294a] select-none"
-            style={{
-              boxShadow:
-                '0 20px 40px -15px rgba(15,47,99,0.2), 0 0 0 3px #d4af37, inset 0 0 0 2px #d4af37',
-            }}
-          >
-            {/* Watermark Logo Background */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.035]"
-            >
-              <div className="w-[380px] h-[380px] rounded-full border-[18px] border-[#0f294a] flex items-center justify-center">
-                <Award className="w-56 h-56 text-[#0f294a]" />
-              </div>
-            </div>
-
-            {/* Corner Gold Accents */}
-            <span className="absolute top-2 left-2 w-3 h-3 rounded-full bg-[#d4af37]" />
-            <span className="absolute top-2 right-2 w-3 h-3 rounded-full bg-[#d4af37]" />
-            <span className="absolute bottom-2 left-2 w-3 h-3 rounded-full bg-[#d4af37]" />
-            <span className="absolute bottom-2 right-2 w-3 h-3 rounded-full bg-[#d4af37]" />
-
-            {/* Header Sertifikat */}
-            <div className="text-center space-y-1 relative z-10">
-              <p className="text-[10px] sm:text-xs font-bold tracking-[0.2em] text-[#0f294a] uppercase">
-                Program Studi Teknologi Informasi · Fakultas Teknik
-              </p>
-              <p className="text-xs sm:text-sm font-semibold tracking-[0.25em] text-[#2563c9] uppercase">
-                Universitas Teuku Umar
-              </p>
-              <div className="w-24 sm:w-36 h-0.5 bg-[#d4af37] mx-auto my-1.5 opacity-80" />
-
-              <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#0f294a] pt-1 sm:pt-2 font-serif">
-                SERTIFIKAT KELULUSAN
-              </h1>
-              <p className="text-xs sm:text-sm font-bold text-[#b48318] tracking-wider uppercase">
-                Praktikum Pemrograman Python
-              </p>
-              <p className="font-mono text-[9px] sm:text-[11px] text-[#6b7280]">
-                Nomor Registrasi: {certificateNumber}
-              </p>
-            </div>
-
-            {/* Body Sertifikat */}
-            <div className="text-center space-y-2 sm:space-y-3 my-auto relative z-10 py-1 sm:py-3">
-              <p className="text-xs sm:text-sm italic text-gray-600 font-serif">
-                Diberikan dengan penuh apresiasi kepada:
-              </p>
-              <div className="space-y-1">
-                <h2 className="text-lg sm:text-2xl lg:text-3xl font-bold text-[#0f294a] tracking-normal border-b-2 border-[#d4af37] pb-1 inline-block max-w-[90%]">
-                  {studentNama}
-                </h2>
-                <p className="font-mono text-xs sm:text-sm font-semibold text-[#1d4ed8]">
-                  NIM: {studentNim}
-                </p>
-              </div>
-
-              <p className="text-[11px] sm:text-xs text-gray-700 max-w-xl mx-auto leading-relaxed pt-1">
-                Telah berhasil menyelesaikan dan lulus seluruh 4 modul evaluasi praktikum
-                pemrograman Python berbasis <em>Automated Test Case</em> pada platform laboratorium
-                terisolasi PyGrade UTU dengan hasil:
-              </p>
-
-              {/* Box Nilai Rata-Rata */}
-              <div className="inline-flex items-center gap-3 bg-white border border-gray-200 rounded-xl px-4 py-1.5 sm:px-6 sm:py-2.5 shadow-xs">
-                <div className="text-center">
-                  <span className="text-[10px] sm:text-xs text-gray-500 block uppercase font-medium">
-                    Nilai Akhir
-                  </span>
-                  <span className="text-base sm:text-xl font-bold text-[#0f294a] tabular-nums">
-                    {averageScore} / 100
-                  </span>
-                </div>
-                <div className="w-px h-7 bg-gray-200" />
-                <div className="text-left">
-                  <span className="text-[10px] sm:text-xs text-gray-500 block uppercase font-medium">
-                    Predikat Kelulusan
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-emerald-700">
-                    {predicate}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer Sertifikat */}
-            <div className="flex items-end justify-between pt-2 sm:pt-4 relative z-10 border-t border-gray-200/80">
-              {/* Badge Verifikasi Digital (Kiri) */}
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-[#0b6e97] bg-white flex items-center justify-center text-[#0b6e97] shadow-xs shrink-0">
-                  <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6" />
-                </div>
-                <div className="text-left">
-                  <p className="text-[9px] sm:text-[11px] font-bold text-[#0b6e97] leading-tight">
-                    TERVERIFIKASI SISTEM
-                  </p>
-                  <p className="text-[8px] sm:text-[10px] text-gray-500 leading-tight">
-                    PyGrade Auto-Grader Engine
-                  </p>
-                  <p className="font-mono text-[7px] sm:text-[9px] text-gray-400 leading-tight">
-                    Credential Verified
-                  </p>
-                </div>
-              </div>
-
-              {/* Tanda Tangan Koordinator (Kanan) */}
-              <div className="text-right space-y-1">
-                <p className="text-[9px] sm:text-xs text-gray-600">
-                  Meulaboh, {issueDateFormatted}
-                </p>
-                <p className="text-[9px] sm:text-xs font-medium text-gray-700">
-                  Koordinator Praktikum Pemrograman,
-                </p>
-                <div className="w-28 sm:w-40 h-8 sm:h-10 border-b border-gray-400 mx-auto ml-auto" />
-                <p className="text-[9px] sm:text-xs font-bold text-[#0f294a]">
-                  Tim Dosen Pemrograman Python
-                </p>
-                <p className="text-[8px] sm:text-[10px] text-gray-500">
-                  Prodi Teknologi Informasi UTU
-                </p>
-              </div>
-            </div>
+        {/* Info Banner Verifikasi */}
+        <div className="bg-[#eaf1fd] border-b border-[#5790e6]/30 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#0f2f63] shrink-0">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#2563c9] shrink-0" />
+            <span>
+              Kode Registrasi: <strong className="font-mono text-[#0f2f63]">{certificateNumber}</strong>
+            </span>
           </div>
 
-          {/* Hidden Canvas untuk Export PNG 1920x1358 Resolusi Tinggi */}
-          <canvas ref={canvasRef} className="hidden" />
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#2563c9] hover:underline cursor-pointer"
+          >
+            {copiedLink ? (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                <span className="text-emerald-700 font-semibold">Tautan Verifikasi Tersalin!</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>Salin Tautan Verifikasi</span>
+              </>
+            )}
+          </button>
+        </div>
 
-          {/* Action Footer Mobile Notice */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs text-gray-500 text-center">
-            <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Sertifikat Digital Otomatis Sah &amp; Terverifikasi
-            </span>
-            <span>·</span>
-            <span>Gunakan tombol "Cetak PDF" untuk menyimpan berkas resmi dalam format dokumen.</span>
+        {/* Modal Scrollable Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-[#f4f4f4]/60">
+          {/* Hidden Canvas untuk Export PNG Berkualitas Tinggi (1920x1358) */}
+          <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
+
+          {/* HTML Responsive Interactive Certificate Frame */}
+          <div className="mx-auto max-w-[880px] rounded-2xl bg-[#faf9f5] border-8 border-[#0f294a] p-6 sm:p-10 shadow-lg relative text-center space-y-6">
+            {/* Inner Gold Border */}
+            <div className="absolute inset-2 sm:inset-3 border-2 border-[#d4af37] rounded-xl pointer-events-none" />
+
+            {/* Header Platform */}
+            <div className="space-y-1 relative z-10">
+              <p className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-[#0f294a]">
+                Sistem Evaluasi Mandiri Praktikum · Platform PyGrade UTU
+              </p>
+              <p className="text-xs sm:text-sm font-semibold tracking-wider text-[#2563c9]">
+                Laboratorium Pemrograman Komputer
+              </p>
+              <div className="w-32 h-0.5 bg-[#d4af37] mx-auto mt-2" />
+            </div>
+
+            {/* Judul Utama Dokumen */}
+            <div className="space-y-1 relative z-10 pt-2">
+              <h3 className="text-xl sm:text-3xl font-serif font-bold text-[#0f294a] tracking-tight">
+                SERTIFIKAT PENYELESAIAN LATIHAN MANDIRI
+              </h3>
+              <p className="text-xs sm:text-sm font-semibold tracking-wide text-[#b48318]">
+                PRAKTIKUM PEMROGRAMAN PYTHON (PLATFORM PYGRADE UTU)
+              </p>
+              <p className="text-[11px] font-mono text-gray-500 pt-0.5">
+                Kode Registrasi: {certificateNumber}
+              </p>
+            </div>
+
+            {/* Nama Penerima */}
+            <div className="space-y-1.5 relative z-10 pt-2">
+              <p className="text-xs text-gray-600 italic">
+                Diberikan sebagai bukti penyelesaian latihan mandiri kepada:
+              </p>
+              <h4 className="text-2xl sm:text-4xl font-bold text-[#0f294a] tracking-tight">
+                {studentNama}
+              </h4>
+              <div className="w-48 sm:w-64 h-0.5 bg-[#d4af37] mx-auto" />
+              <p className="text-xs sm:text-sm font-mono font-bold text-[#2563c9]">
+                NIM: {studentNim}
+              </p>
+            </div>
+
+            {/* Pernyataan Capaian */}
+            <div className="max-w-xl mx-auto text-xs sm:text-sm text-gray-700 leading-relaxed relative z-10">
+              Telah berhasil menyelesaikan seluruh 4 modul evaluasi pemrograman Python berbasis CPython 3.11 WebAssembly Sandbox pada platform evaluasi mandiri PyGrade UTU dengan capaian:
+            </div>
+
+            {/* Badge Nilai & Predikat */}
+            <div className="inline-flex flex-col items-center justify-center bg-white border border-gray-200 rounded-xl px-6 py-3 shadow-xs relative z-10">
+              <span className="text-base sm:text-xl font-bold text-[#0f294a]">
+                Nilai Rata-Rata Akhir: {averageScore} / 100
+              </span>
+              <span className="text-xs sm:text-sm font-semibold text-emerald-700">
+                Predikat: {predicate}
+              </span>
+            </div>
+
+            {/* Footer: QR Code & Pernyataan Penerbitan Otomatis */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-[#d4af37]/40 relative z-10 text-left items-center">
+              {/* QR Code Verifikasi */}
+              <div className="flex items-center gap-3.5">
+                <div className="h-20 w-20 shrink-0 bg-white p-1 rounded-lg border border-[#d4af37] shadow-xs">
+                  <svg
+                    viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`}
+                    className="w-full h-full"
+                    aria-label="QR Code Verifikasi Sertifikat"
+                  >
+                    {qrMatrix.map((row, rIdx) =>
+                      row.map((cell, cIdx) =>
+                        cell ? (
+                          <rect
+                            key={`${rIdx}-${cIdx}`}
+                            x={cIdx}
+                            y={rIdx}
+                            width="1"
+                            height="1"
+                            fill="#0f294a"
+                          />
+                        ) : null
+                      )
+                    )}
+                  </svg>
+                </div>
+                <div className="space-y-1 text-[11px]">
+                  <span className="font-bold text-[#0f294a] block">
+                    Verifikasi Keaslian Dokumen
+                  </span>
+                  <p className="text-gray-500 leading-snug">
+                    Pindai QR code atau buka rute verifikasi sistem untuk memvalidasi nomor registrasi.
+                  </p>
+                  <a
+                    href={verificationUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono text-[10px] text-[#2563c9] hover:underline"
+                  >
+                    <span>Buka Tautan Verifikasi</span>
+                    <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Pengesahan Otomatis */}
+              <div className="text-right space-y-1 text-xs">
+                <p className="text-gray-500">Diterbitkan pada: {issueDateFormatted}</p>
+                <p className="font-semibold text-[#0f294a]">
+                  Diterbitkan secara otomatis oleh Sistem Evaluasi Mandiri PyGrade UTU sebagai bukti penyelesaian seluruh modul latihan
+                </p>
+                <p className="font-mono text-[10px] text-gray-400">
+                  ID: {certificateNumber}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

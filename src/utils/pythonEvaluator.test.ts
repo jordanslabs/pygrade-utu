@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROBLEMS } from '../data/problems';
+import { PROBLEMS, getPublicTestCases } from '../data/problems';
 import { evaluatePythonSubmission, executePythonCode } from './pythonEvaluator';
 
 test('All 4 reference solutions pass 100% of test cases on submit', () => {
@@ -8,17 +8,18 @@ test('All 4 reference solutions pass 100% of test cases on submit', () => {
     const res = evaluatePythonSubmission(problem.referenceSolution, problem, 'submit');
     assert.equal(res.verdict, 'ACCEPTED', `Problem ${problem.number} failed: ${res.diagnosis}`);
     assert.equal(res.score, 100);
-    assert.equal(res.passedCount, 4);
-    assert.equal(res.totalCount, 4);
+    assert.equal(res.passedCount, problem.testCases.length);
+    assert.equal(res.totalCount, problem.testCases.length);
   }
 });
 
-test('Sample mode runs only 1 public test case', () => {
+test('Sample mode runs only public test cases', () => {
+  const publicCount = getPublicTestCases(PROBLEMS[0]).length;
   const res = evaluatePythonSubmission(PROBLEMS[0].referenceSolution, PROBLEMS[0], 'sample');
   assert.equal(res.verdict, 'ACCEPTED');
-  assert.equal(res.totalCount, 1);
-  assert.equal(res.testResults.length, 1);
-  assert.equal(res.testResults[0].isPublic, true);
+  assert.equal(res.totalCount, publicCount);
+  assert.equal(res.testResults.length, publicCount);
+  assert.ok(res.testResults.every((r) => r.isPublic));
 });
 
 test('Alternative student solutions work accurately (while loop, chained comparison, list comprehension)', () => {
@@ -97,7 +98,7 @@ test('Detects runtime errors (ZeroDivisionError, ValueError, NameError, TimeoutE
 });
 
 test('Wrong answer calculates partial score accurately', () => {
-  // Starter code for Problem 01 prints "0" -> 0/4 passed against 15000, 24000, 30000, 10000
+  // Starter code for Problem 01 prints "0"
   const rWrong = evaluatePythonSubmission(PROBLEMS[0].starterCode, PROBLEMS[0], 'submit');
   assert.equal(rWrong.verdict, 'WRONG ANSWER');
   assert.equal(rWrong.score, 0);

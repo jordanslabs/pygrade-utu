@@ -10,6 +10,7 @@ import { SusSurveyModal } from './components/SusSurveyModal';
 import { AuthModal } from './components/AuthModal';
 import { LecturerDashboardModal } from './components/LecturerDashboardModal';
 import { CertificateModal } from './components/CertificateModal';
+import { CertificateVerifyModal } from './components/CertificateVerifyModal';
 import { LeaderboardSection } from './components/LeaderboardSection';
 import {
   type AuthUser,
@@ -22,6 +23,7 @@ import {
   upsertStudentRecord,
 } from './services/recordService';
 import type { SusResult } from './utils/susCalculator';
+import { initPyodideEngine } from './utils/pythonEvaluator';
 
 type PendingAction =
   | { type: 'grader'; problemId?: string }
@@ -42,13 +44,30 @@ export default function App() {
   const [isCertificateOpen, setIsCertificateOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  // Engine configuration lifted to App so Dosen dashboard can control it
-  const [executionMode, setExecutionMode] = useState<'local' | 'backend'>('local');
-  const [backendUrl, setBackendUrl] = useState('http://localhost:8000/api/evaluate');
+  // Verifikasi e-Sertifikat via URL Search Param (?verify=<KODE>)
+  const [verifyCode, setVerifyCode] = useState<string | null>(null);
+  const [isVerifyOpen, setIsVerifyOpen] = useState(false);
 
   const [solvedScores, setSolvedScores] = useState<Record<string, number>>({});
   const [lastSusScore, setLastSusScore] = useState<number | null>(null);
   const [leaderboardRefreshTrigger, setLeaderboardRefreshTrigger] = useState(0);
+
+  // Inisialisasi awal CPython WebAssembly Sandbox & deteksi URL verifikasi
+  useEffect(() => {
+    initPyodideEngine();
+
+    // Periksa apakah terdapat query param ?verify=<KODE>
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('verify');
+      if (code) {
+        setVerifyCode(code);
+        setIsVerifyOpen(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   // Restore scores for logged in student
   useEffect(() => {
@@ -136,14 +155,20 @@ export default function App() {
     }
   };
 
-  const handleScoreUpdate = (problemId: string, score: number) => {
+  const handleScoreUpdate = (
+    problemId: string,
+    score: number,
+    attemptCount?: number,
+    hintsUsed?: number,
+    code?: string
+  ) => {
     setSolvedScores((prev) => {
       const updated = {
         ...prev,
         [problemId]: Math.max(prev[problemId] ?? 0, score),
       };
 
-      // Auto-sync to Supabase & localStorage if user is Mahasiswa
+      // Auto-sync ke Supabase & localStorage jika pengguna adalah Mahasiswa
       if (user && user.role === 'mahasiswa') {
         const modulField =
           problemId === 'modul-01'
@@ -158,6 +183,10 @@ export default function App() {
           nim: user.nim,
           nama: user.nama,
           [modulField]: Math.max(prev[problemId] ?? 0, score),
+          attempt_count: attemptCount,
+          hints_used: hintsUsed,
+          last_submitted_code: code,
+          last_module_id: problemId,
         });
         setLeaderboardRefreshTrigger((prev) => prev + 1);
       }
@@ -177,6 +206,7 @@ export default function App() {
         skor_sus: result.score,
         grade_sus: result.grade,
       });
+      setLeaderboardRefreshTrigger((prev) => prev + 1);
     }
   };
 
@@ -238,10 +268,6 @@ export default function App() {
         onClose={() => setIsGraderOpen(false)}
         onScoreUpdate={handleScoreUpdate}
         userRole={user?.role}
-        executionMode={executionMode}
-        onExecutionModeChange={setExecutionMode}
-        backendUrl={backendUrl}
-        onBackendUrlChange={setBackendUrl}
       />
 
       {/* Modal Kuesioner SUS */}
@@ -267,10 +293,6 @@ export default function App() {
       <LecturerDashboardModal
         isOpen={isLecturerDashboardOpen}
         onClose={() => setIsLecturerDashboardOpen(false)}
-        executionMode={executionMode}
-        onExecutionModeChange={setExecutionMode}
-        backendUrl={backendUrl}
-        onBackendUrlChange={setBackendUrl}
       />
 
       {/* Modal e-Sertifikat Kelulusan */}
@@ -280,6 +302,17 @@ export default function App() {
         user={user}
         problems={PROBLEMS}
         solvedScores={solvedScores}
+      />
+
+      {/* Modal Verifikasi e-Sertifikat (?verify=<KODE>) */}
+      <CertificateVerifyModal
+        code={verifyCode}
+        isOpen={isVerifyOpen}
+        onClose={() => setIsVerifyOpen(false)}
+        onOpenGrader={() => {
+          setIsVerifyOpen(false);
+          handleOpenGrader();
+        }}
       />
     </div>
   );

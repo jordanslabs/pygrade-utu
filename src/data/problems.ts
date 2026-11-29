@@ -1,8 +1,14 @@
 export type Difficulty = 'Mudah' | 'Sedang' | 'Sulit';
 
+export type TestCaseCategory =
+  | 'Uji Kasus Umum'
+  | 'Uji Nilai Batas / Edge Case'
+  | 'Uji Nilai Ekstrem / Skala Besar';
+
 export interface TestCase {
   id: number;
   isPublic: boolean;
+  category: TestCaseCategory;
   input: string;
   expectedOutput: string;
   description: string;
@@ -38,6 +44,14 @@ export interface Problem {
   testCases: TestCase[];
 }
 
+export function getPublicTestCases(problem: Problem): TestCase[] {
+  return problem.testCases.filter((tc) => tc.isPublic);
+}
+
+export function getHiddenTestCases(problem: Problem): TestCase[] {
+  return problem.testCases.filter((tc) => !tc.isPublic);
+}
+
 export const PROBLEMS: Problem[] = [
   {
     id: 'modul-01',
@@ -66,7 +80,7 @@ total_bayar = harga_tiket * jumlah_tiket
 print(total_bayar)`,
       tipsPemula: [
         'Fungsi input() membaca data per baris: input() pertama otomatis membaca harga satuan, dan input() kedua otomatis membaca jumlah barang.',
-        'Di sistem auto-grader, input() dibaca otomatis dari sistem tanpa perlu menulis teks di dalam kurung seperti input("Masukkan harga: "). Jika ditulis, teks tersebut akan dianggap output yang salah.',
+        'Di sistem auto-grader, input() dibaca otomatis dari sistem tanpa perlu menulis teks di dalam kurung seperti input("Masukkan harga: "). Jika ditulis, teks prompt tersebut akan tercampur dengan output program.',
       ],
     },
     hints: {
@@ -79,7 +93,7 @@ print(total_bayar)`,
     },
     inputFormat: 'Dua baris input: baris pertama berisi bilangan bulat harga satuan barang, dan baris kedua berisi bilangan bulat jumlah barang.',
     outputFormat: 'Satu baris berisi bilangan bulat total harga yang harus dibayar.',
-    constraints: ['1 <= harga <= 1000000', '1 <= jumlah <= 1000'],
+    constraints: ['0 <= harga <= 1000000', '0 <= jumlah <= 1000'],
     starterCode: `# Modul 01: Kalkulator Total Belanja Kantin
 harga = int(input())
 jumlah = int(input())
@@ -96,30 +110,50 @@ print(total)`,
       {
         id: 1,
         isPublic: true,
+        category: 'Uji Kasus Umum',
         input: '5000\n3',
         expectedOutput: '15000',
-        description: 'Total belanja 3 botol seharga 5000',
+        description: 'Sampel pembelian 3 item dengan harga satuan 5.000',
       },
       {
         id: 2,
-        isPublic: false,
-        input: '12000\n2',
-        expectedOutput: '24000',
-        description: 'Total belanja 2 porsi seharga 12000',
+        isPublic: true,
+        category: 'Uji Kasus Umum',
+        input: '10000\n1',
+        expectedOutput: '10000',
+        description: 'Sampel pembelian tunggal 1 item seharga 10.000',
       },
       {
         id: 3,
         isPublic: false,
-        input: '7500\n4',
-        expectedOutput: '30000',
-        description: 'Total belanja 4 item seharga 7500',
+        category: 'Uji Kasus Umum',
+        input: '12000\n2',
+        expectedOutput: '24000',
+        description: 'Evaluasi perkalian pada variasi harga dan kuantitas berbeda',
       },
       {
         id: 4,
         isPublic: false,
-        input: '10000\n1',
-        expectedOutput: '10000',
-        description: 'Total belanja 1 item seharga 10000',
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '0\n5',
+        expectedOutput: '0',
+        description: 'Evaluasi kondisi batas jika harga barang bernilai nol',
+      },
+      {
+        id: 5,
+        isPublic: false,
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '25000\n0',
+        expectedOutput: '0',
+        description: 'Evaluasi kondisi batas jika kuantitas belanja bernilai nol',
+      },
+      {
+        id: 6,
+        isPublic: false,
+        category: 'Uji Nilai Ekstrem / Skala Besar',
+        input: '150000\n200',
+        expectedOutput: '30000000',
+        description: 'Evaluasi perhitungan perkalian dengan nominal harga dan kuantitas besar',
       },
     ],
   },
@@ -188,30 +222,66 @@ else:
       {
         id: 1,
         isPublic: true,
+        category: 'Uji Kasus Umum',
         input: '85',
         expectedOutput: 'LULUS',
-        description: 'Nilai di atas 70 dinyatakan LULUS',
+        description: 'Sampel nilai reguler tinggi di atas ambang batas (>= 70)',
       },
       {
         id: 2,
-        isPublic: false,
-        input: '70',
-        expectedOutput: 'LULUS',
-        description: 'Nilai batas tepat 70 dinyatakan LULUS',
+        isPublic: true,
+        category: 'Uji Kasus Umum',
+        input: '60',
+        expectedOutput: 'REMEDIAL',
+        description: 'Sampel nilai tengah pada rentang batas remedial (50 - 69)',
       },
       {
         id: 3,
         isPublic: false,
-        input: '60',
-        expectedOutput: 'REMEDIAL',
-        description: 'Nilai antara 50 sampai 69 dinyatakan REMEDIAL',
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '70',
+        expectedOutput: 'LULUS',
+        description: 'Periksa ketepatan operator batas kritis kelulusan (>= 70 inklusif)',
       },
       {
         id: 4,
         isPublic: false,
-        input: '40',
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '69',
+        expectedOutput: 'REMEDIAL',
+        description: 'Periksa kondisi batas tepat satu angka di bawah ambang batas kelulusan',
+      },
+      {
+        id: 5,
+        isPublic: false,
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '50',
+        expectedOutput: 'REMEDIAL',
+        description: 'Periksa ketepatan operator batas kritis remedial (>= 50 inklusif)',
+      },
+      {
+        id: 6,
+        isPublic: false,
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '49',
         expectedOutput: 'TIDAK LULUS',
-        description: 'Nilai di bawah 50 dinyatakan TIDAK LULUS',
+        description: 'Periksa kondisi batas tepat satu angka di bawah ambang batas remedial',
+      },
+      {
+        id: 7,
+        isPublic: false,
+        category: 'Uji Nilai Ekstrem / Skala Besar',
+        input: '0',
+        expectedOutput: 'TIDAK LULUS',
+        description: 'Periksa penanganan batas nilai ekstrem minimum (0)',
+      },
+      {
+        id: 8,
+        isPublic: false,
+        category: 'Uji Nilai Ekstrem / Skala Besar',
+        input: '100',
+        expectedOutput: 'LULUS',
+        description: 'Periksa penanganan batas nilai ekstrem maksimum (100)',
       },
     ],
   },
@@ -272,30 +342,50 @@ print(total)`,
       {
         id: 1,
         isPublic: true,
+        category: 'Uji Kasus Umum',
         input: '4',
         expectedOutput: '10',
-        description: 'Penjumlahan 1 + 2 + 3 + 4 = 10',
+        description: 'Sampel deret kecil: 1 + 2 + 3 + 4 = 10',
       },
       {
         id: 2,
-        isPublic: false,
+        isPublic: true,
+        category: 'Uji Nilai Batas / Edge Case',
         input: '1',
         expectedOutput: '1',
-        description: 'Kasus dasar N = 1',
+        description: 'Sampel batas basis perulangan ketika N bernilai 1',
       },
       {
         id: 3,
         isPublic: false,
-        input: '5',
-        expectedOutput: '15',
-        description: 'Penjumlahan deret hingga N = 5',
+        category: 'Uji Kasus Umum',
+        input: '7',
+        expectedOutput: '28',
+        description: 'Evaluasi akumulator perulangan untuk rentang bilangan ganjil',
       },
       {
         id: 4,
         isPublic: false,
+        category: 'Uji Kasus Umum',
         input: '10',
         expectedOutput: '55',
-        description: 'Penjumlahan deret hingga N = 10',
+        description: 'Evaluasi akumulator perulangan untuk rentang bilangan genap',
+      },
+      {
+        id: 5,
+        isPublic: false,
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '2',
+        expectedOutput: '3',
+        description: 'Evaluasi batas minimal iterasi perulangan lebih dari satu langkah',
+      },
+      {
+        id: 6,
+        isPublic: false,
+        category: 'Uji Nilai Ekstrem / Skala Besar',
+        input: '100',
+        expectedOutput: '5050',
+        description: 'Evaluasi ketahanan akumulator pada rentang iterasi skala ratusan',
       },
     ],
   },
@@ -367,30 +457,58 @@ print(hitung_lulus(data))`,
       {
         id: 1,
         isPublic: true,
+        category: 'Uji Kasus Umum',
         input: '60 75 80 50 90',
         expectedOutput: '3',
-        description: '3 mahasiswa memiliki nilai >= 70',
+        description: 'Sampel daftar nilai variatif dengan kombinasi lulus dan tidak lulus',
       },
       {
         id: 2,
-        isPublic: false,
-        input: '80 90 100',
-        expectedOutput: '3',
-        description: 'Semua mahasiswa lulus',
+        isPublic: true,
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '70',
+        expectedOutput: '1',
+        description: 'Sampel elemen tunggal tepat pada ambang batas kelulusan (70)',
       },
       {
         id: 3,
         isPublic: false,
-        input: '40 55 69',
-        expectedOutput: '0',
-        description: 'Tidak ada mahasiswa yang lulus',
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '80 90 100',
+        expectedOutput: '3',
+        description: 'Periksa logika fungsi ketika seluruh elemen memenuhi kriteria kelulusan',
       },
       {
         id: 4,
         isPublic: false,
-        input: '70',
-        expectedOutput: '1',
-        description: 'Tepat satu mahasiswa pada batas lulus 70',
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '40 55 69',
+        expectedOutput: '0',
+        description: 'Periksa logika fungsi ketika tidak ada satupun elemen yang memenuhi kriteria',
+      },
+      {
+        id: 5,
+        isPublic: false,
+        category: 'Uji Nilai Batas / Edge Case',
+        input: '69 70 71',
+        expectedOutput: '2',
+        description: 'Periksa ketelitian kondisi batas kritis perbatasan (69, 70, 71)',
+      },
+      {
+        id: 6,
+        isPublic: false,
+        category: 'Uji Nilai Ekstrem / Skala Besar',
+        input: '70 70 70 70 70 70',
+        expectedOutput: '6',
+        description: 'Periksa perhitungan ketika seluruh data berisi nilai ambang batas identik',
+      },
+      {
+        id: 7,
+        isPublic: false,
+        category: 'Uji Nilai Ekstrem / Skala Besar',
+        input: '10 20 30 75 40 85 50 95 60 100 65 70',
+        expectedOutput: '5',
+        description: 'Periksa keandalan iterasi list pada volume data mahasiswa yang lebih panjang',
       },
     ],
   },

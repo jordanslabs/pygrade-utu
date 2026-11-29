@@ -14,8 +14,8 @@ export function ArchitectureSection() {
     },
     {
       step: '03',
-      title: 'Docker Sandbox Isolation',
-      desc: 'Arsitektur siap integrasi kontainer terisolasi dengan pembatasan memori, pemutusan jaringan, serta timeout ketat 2 detik.',
+      title: 'CPython 3.11 WASM Sandbox',
+      desc: 'Eksekusi CPython 3.11 murni di Web Worker terisolasi dengan batas waktu keras (hard timeout 3 detik) untuk memutus infinite loop.',
     },
   ];
 
@@ -27,12 +27,12 @@ export function ArchitectureSection() {
     >
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10">
         <div className="space-y-3 max-w-2xl">
-          <p className="text-sm font-medium text-[#0b6e97]">Arsitektur Sistem & Keamanan</p>
+          <p className="text-sm font-medium text-[#0b6e97]">Arsitektur Sistem &amp; Keamanan</p>
           <h2
             id="arsitektur-heading"
             className="text-3xl sm:text-4xl lg:text-[2.75rem] font-medium tracking-[-0.025em] text-[#0f2f63] leading-tight"
           >
-            Alur Eksekusi & Sandbox Terisolasi
+            Alur Eksekusi &amp; Sandbox Terisolasi
           </h2>
         </div>
         <p className="text-sm sm:text-base text-[#0f2f63]/70 max-w-md leading-relaxed">
@@ -115,18 +115,17 @@ export function ArchitectureSection() {
           </div>
         </article>
 
-        {/* Visual Card 2: Isolasi Kontainer & Pembatasan Waktu */}
+        {/* Visual Card 2: Isolasi WebAssembly & Pembatasan Waktu */}
         <article className="rounded-2xl border border-[#e6e8ec] bg-[#f4f4f4] p-6 sm:p-8 flex flex-col justify-between gap-6 transition-transform duration-200 hover:-translate-y-0.5">
           <div className="space-y-2.5">
             <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#0b6e97] text-white">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
             <h3 className="text-xl sm:text-2xl font-medium text-[#0f2f63]">
-              Isolasi Kontainer & Pembatasan Waktu (Timeout 2s)
+              Isolasi Web Worker &amp; Hard Timeout 3 Detik
             </h3>
             <p className="text-sm text-[#0f2f63]/70 leading-relaxed">
-              Melindungi server praktikum maupun peramban dari perulangan tak berujung (infinite
-              loop) dan konsumsi memori berlebih dengan batas eksekusi maksimal 2 detik per soal.
+              Menjalankan CPython 3.11 murni secara terisolasi di dalam Web Worker dengan perlindungan hard timeout 3 detik untuk menghentikan loop tak berujung (infinite loop) secara otomatis.
             </p>
           </div>
 
@@ -134,32 +133,32 @@ export function ArchitectureSection() {
           <div className="rounded-xl bg-[#081730] p-5 text-white font-mono text-xs space-y-3 border border-[#0f2f63]">
             <div className="flex items-center justify-between text-[#8fb8f3] border-b border-white/10 pb-2.5">
               <span>Profil Keamanan Sandbox</span>
-              <span>FastAPI + Docker Ready</span>
+              <span>CPython 3.11 WASM Sandbox</span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg bg-white/5 border border-white/10 p-3 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-[#5790e6]">
                   <Timer className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="text-[11px]">Batas Waktu</span>
+                  <span className="text-[11px]">Batas Waktu Nyata</span>
                 </div>
-                <p className="text-base font-medium text-white tabular-nums">2.000 ms</p>
-                <p className="text-[11px] text-white/55">Auto-kill infinite loop</p>
+                <p className="text-base font-medium text-white tabular-nums">3.000 ms</p>
+                <p className="text-[11px] text-white/55">Worker terminate() on loop</p>
               </div>
 
               <div className="rounded-lg bg-white/5 border border-white/10 p-3 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-[#5790e6]">
                   <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="text-[11px]">Isolasi Sumber Daya</span>
+                  <span className="text-[11px]">Mesin Interpreter</span>
                 </div>
-                <p className="text-base font-medium text-white tabular-nums">128 MB RAM</p>
-                <p className="text-[11px] text-white/55">Network disabled (--network=none)</p>
+                <p className="text-base font-medium text-white tabular-nums">Pyodide WASM</p>
+                <p className="text-[11px] text-white/55">100% CPython Standar</p>
               </div>
             </div>
 
             <div className="flex items-center justify-between pt-1 text-[11px] text-white/65">
-              <span>Deteksi dini SyntaxError & RuntimeError</span>
-              <span className="text-[#8fb8f3] font-medium">ISOLATED</span>
+              <span>Web Worker Isolation Active</span>
+              <span className="text-emerald-300 font-medium">SAFE SANDBOX</span>
             </div>
           </div>
         </article>
