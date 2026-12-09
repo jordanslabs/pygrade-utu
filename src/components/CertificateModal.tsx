@@ -33,6 +33,23 @@ export function CertificateModal({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [logoImage, setLogoImage] = useState<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const image = new Image();
+    image.onload = () => {
+      if (isMounted) setLogoImage(image);
+    };
+    image.onerror = () => {
+      console.error('Gagal memuat logo Universitas Teuku Umar untuk sertifikat.');
+    };
+    image.src = '/logo-utu.jpg';
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Periksa nilai dan predikat
   const scores = problems.map((p) => solvedScores[p.id] ?? 0);
@@ -72,7 +89,7 @@ export function CertificateModal({
 
   // Render Sertifikat pada Canvas (1920 x 1358 px) untuk download PNG berkualitas tinggi
   useEffect(() => {
-    if (!isOpen || !user) return;
+    if (!isOpen || !user || !logoImage) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -114,6 +131,18 @@ export function CertificateModal({
     ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(68, 68, W - 136, H - 136);
+
+    // Logo institusi pada kop sertifikat
+    const logoScale = Math.min(240 / logoImage.width, 68 / logoImage.height);
+    const logoWidth = logoImage.width * logoScale;
+    const logoHeight = logoImage.height * logoScale;
+    const logoX = (W - logoWidth) / 2;
+    const logoY = 48 + (68 - logoHeight) / 2;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(logoX - 10, logoY - 5, logoWidth + 20, logoHeight + 10, 10);
+    ctx.fill();
+    ctx.drawImage(logoImage, logoX, logoY, logoWidth, logoHeight);
 
     // 5. Ornamen Sudut (Corner Brackets Emas)
     const corners = [
@@ -277,7 +306,7 @@ export function CertificateModal({
     ctx.fillStyle = '#0f294a';
     ctx.font = 'bold 16px "JetBrains Mono", monospace';
     ctx.fillText('PYGRADE ENGINE · SHA256 VALIDATED', sigX, 1145);
-  }, [isOpen, user, problems, solvedScores, averageScore, predicate, issueDateFormatted, certificateNumber, verificationUrl]);
+  }, [isOpen, user, problems, solvedScores, averageScore, predicate, issueDateFormatted, certificateNumber, verificationUrl, logoImage]);
 
   const handleDownloadPng = () => {
     const canvas = canvasRef.current;
@@ -418,6 +447,16 @@ export function CertificateModal({
 
             {/* Header Platform */}
             <div className="space-y-1 relative z-10">
+              <span className="mx-auto mb-2 inline-flex items-center rounded-lg bg-white px-2.5 py-1 shadow-sm">
+                <img
+                  src="/logo-utu.jpg"
+                  alt="Logo Universitas Teuku Umar"
+                  className="h-8 w-auto max-w-[140px] object-contain sm:h-10"
+                />
+              </span>
+              <p className="text-[10px] sm:text-xs font-medium text-[#52637a]">
+                Program Studi Teknologi Informasi · Fakultas Teknik · Universitas Teuku Umar
+              </p>
               <p className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-[#0f294a]">
                 Sistem Evaluasi Mandiri Praktikum · Platform PyGrade UTU
               </p>

@@ -5,6 +5,7 @@ import { CurriculumSection } from './components/CurriculumSection';
 import { ArchitectureSection } from './components/ArchitectureSection';
 import { StatsSection } from './components/StatsSection';
 import { Footer } from './components/Footer';
+import { AcademicSupportSection } from './components/AcademicSupportSection';
 import { AutoGraderModal } from './components/AutoGraderModal';
 import { SusSurveyModal } from './components/SusSurveyModal';
 import { AuthModal } from './components/AuthModal';
@@ -250,6 +251,7 @@ export default function App() {
           <ArchitectureSection />
 
           <StatsSection />
+          <AcademicSupportSection />
         </main>
 
         <Footer

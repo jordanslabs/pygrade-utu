@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import {
   ArrowUpRight,
   Award,
-  Code2,
   GraduationCap,
   LogIn,
   LogOut,
@@ -72,18 +71,31 @@ export function Navbar({
           ))}
         </nav>
 
-        {/* Kolom 2 (Tengah): Logo terminal < > + PYGRADE (bebas overlap) */}
+        {/* Branding institusi */}
         <div className="flex items-center lg:justify-center shrink-0">
           <a
             href="#"
-            className="flex items-center gap-1.5 sm:gap-2.5 text-white whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5790e6] rounded-md px-1"
+            className="flex min-w-0 items-center gap-2 sm:gap-2.5 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5790e6] rounded-md px-1"
             aria-label="PyGrade UTU Beranda"
           >
-            <span className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-[#5790e6]">
-              <Code2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+            <span className="inline-flex shrink-0 items-center rounded-lg bg-white px-2.5 py-1 shadow-sm">
+              <img
+                src="/logo-utu.jpg"
+                alt="Logo Universitas Teuku Umar"
+                className="h-7 w-auto max-w-[76px] object-contain md:h-9 md:max-w-[120px]"
+              />
             </span>
-            <span className="text-xs sm:text-base uppercase tracking-[0.15em] sm:tracking-[0.2em] font-medium text-white">
-              PYGRADE
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="text-xs sm:text-base uppercase tracking-[0.12em] sm:tracking-[0.18em] font-medium text-white">
+                PyGrade UTU
+              </span>
+              <span className="text-[9px] leading-tight text-white/70 sm:text-[11px] sm:leading-snug sm:max-w-[230px] lg:max-w-[200px] xl:max-w-none">
+                <span className="min-[380px]:hidden">Prodi TI · FT</span>
+                <span className="hidden min-[380px]:inline sm:hidden">Prodi TI · Fakultas Teknik</span>
+                <span className="hidden sm:inline">
+                  Program Studi Teknologi Informasi — Fakultas Teknik
+                </span>
+              </span>
             </span>
           </a>
         </div>
@@ -95,10 +107,12 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onOpenAuth('mahasiswa')}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0"
+              aria-label="Masuk / Login"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-medium text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0"
             >
               <LogIn className="h-3.5 w-3.5 text-[#8fb8f3]" />
-              <span>Masuk / Login</span>
+              <span className="hidden min-[380px]:inline">Masuk / Login</span>
+              <span className="min-[380px]:hidden">Masuk</span>
             </button>
           ) : user.role === 'mahasiswa' ? (
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
@@ -191,13 +205,22 @@ export function Navbar({
           className="fixed inset-0 z-50 bg-[#0f2f63] text-white animate-overlay-fade flex flex-col justify-between p-6 sm:p-12 lg:p-16"
         >
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-[#5790e6]">
-                <Code2 className="h-4 w-4" aria-hidden="true" />
+            <div className="flex items-center gap-3">
+              <span className="inline-flex shrink-0 items-center rounded-lg bg-white px-2.5 py-1 shadow-sm">
+                <img
+                  src="/logo-utu.jpg"
+                  alt="Logo Universitas Teuku Umar"
+                  className="h-8 w-auto max-w-[110px] object-contain"
+                />
               </span>
-              <span className="text-base uppercase tracking-[0.2em] font-medium">
-                PYGRADE
-              </span>
+              <div className="flex flex-col leading-tight">
+                <span className="text-base uppercase tracking-[0.16em] font-medium">
+                  PyGrade UTU
+                </span>
+                <span className="text-xs text-white/65">
+                  Program Studi Teknologi Informasi · Fakultas Teknik
+                </span>
+              </div>
             </div>
 
             <button
