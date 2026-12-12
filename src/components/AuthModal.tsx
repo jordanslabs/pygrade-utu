@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
+  Eye,
+  EyeOff,
   GraduationCap,
   Info,
   Lock,
@@ -41,6 +43,7 @@ export function AuthModal({
   // Form State Dosen
   const [username, setUsername] = useState('');
   const [kodeAkses, setKodeAkses] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -50,6 +53,7 @@ export function AuthModal({
       setActiveTab(initialRole);
       setErrorMessage(null);
       setIsSubmitting(false);
+      setShowPassword(false);
     }
   }, [isOpen, initialRole]);
 
@@ -317,13 +321,25 @@ export function AuthModal({
                   <Lock className="absolute left-3.5 top-3 h-4 w-4 text-[#0f2f63]/40" />
                   <input
                     id="auth-kode"
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     value={kodeAkses}
                     onChange={(e) => setKodeAkses(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-xl border border-[#e6e8ec] bg-white pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-[#0f2f63] font-mono focus:outline-none focus:ring-2 focus:ring-[#2563c9]"
+                    className="w-full rounded-xl border border-[#e6e8ec] bg-white pl-10 pr-10 py-2.5 text-xs sm:text-sm text-[#0f2f63] font-mono focus:outline-none focus:ring-2 focus:ring-[#2563c9]"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#0f2f63]/50 hover:text-[#0f2f63] transition-colors"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
               </div>
 
