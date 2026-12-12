@@ -22,6 +22,8 @@ interface AuthModalProps {
 
 const DOSEN_EMAIL_ENV = import.meta.env.VITE_DOSEN_EMAIL || 'dosen@utu.ac.id';
 const DOSEN_PASSWORD_ENV = import.meta.env.VITE_DOSEN_PASSWORD || 'UTU2026';
+const DOSEN_USERNAME = 'teknologiinformasi';
+const DOSEN_USERNAME_EMAIL = `${DOSEN_USERNAME}@utu.ac.id`;
 
 export function AuthModal({
   isOpen,
@@ -37,7 +39,7 @@ export function AuthModal({
   const [nim, setNim] = useState('');
 
   // Form State Dosen
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [kodeAkses, setKodeAkses] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -93,11 +95,12 @@ export function AuthModal({
     e.preventDefault();
     setErrorMessage(null);
 
-    const cleanEmail = email.trim().toLowerCase();
+    const cleanUsername = username.trim().toLowerCase();
+    const email = cleanUsername === DOSEN_USERNAME ? DOSEN_USERNAME_EMAIL : cleanUsername;
     const cleanKode = kodeAkses.trim();
 
-    if (!cleanEmail || !cleanKode) {
-      setErrorMessage('Email dan Kode Akses Dosen wajib diisi.');
+    if (!email || !cleanKode) {
+      setErrorMessage('Username/email dan Kode Akses Dosen wajib diisi.');
       return;
     }
 
@@ -109,7 +112,7 @@ export function AuthModal({
       if (isSupabaseConfigured) {
         try {
           const { data, error } = await supabase.auth.signInWithPassword({
-            email: cleanEmail,
+            email,
             password: cleanKode,
           });
           if (!error && data.user) {
@@ -122,14 +125,14 @@ export function AuthModal({
 
       // 2. Verifikasi environment variable atau Supabase Auth
       const isEnvAuthSuccess =
-        cleanEmail === DOSEN_EMAIL_ENV.toLowerCase() &&
+        email === DOSEN_EMAIL_ENV.toLowerCase() &&
         cleanKode === DOSEN_PASSWORD_ENV;
 
       if (isSupabaseAuthSuccess || isEnvAuthSuccess) {
         const user: AuthUser = {
           role: 'dosen',
           nama: 'Dosen / Penguji Riset',
-          email: cleanEmail,
+          email,
         };
         saveStoredUser(user);
         onLoginSuccess(user);
@@ -288,18 +291,19 @@ export function AuthModal({
             /* Form Dosen / Penguji */
             <form onSubmit={handleSubmitDosen} className="space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="auth-email" className="text-xs font-medium text-[#0f2f63]">
-                  Email Resmi Dosen / Penguji
+                <label htmlFor="auth-username" className="text-xs font-medium text-[#0f2f63]">
+                  Username atau Email Resmi Dosen / Penguji
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-3 h-4 w-4 text-[#0f2f63]/40" />
                   <input
-                    id="auth-email"
-                    type="email"
+                    id="auth-username"
+                    type="text"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="dosen@utu.ac.id"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="teknologiinformasi"
                     className="w-full rounded-xl border border-[#e6e8ec] bg-white pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-[#0f2f63] focus:outline-none focus:ring-2 focus:ring-[#2563c9]"
                   />
                 </div>
@@ -321,6 +325,22 @@ export function AuthModal({
                     className="w-full rounded-xl border border-[#e6e8ec] bg-white pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-[#0f2f63] font-mono focus:outline-none focus:ring-2 focus:ring-[#2563c9]"
                   />
                 </div>
+              </div>
+
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-[11px] text-[#0f2f63] leading-relaxed">
+                <p>
+                  Username Supabase: <span className="font-mono font-semibold">{DOSEN_USERNAME}</span>
+                </p>
+                <p className="mt-1 text-[#0f2f63]/75">
+                  Masukkan password akun Supabase Anda secara manual. Password tidak disimpan atau diisi otomatis.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setUsername(DOSEN_USERNAME)}
+                  className="mt-2 rounded-md border border-blue-300 bg-white px-2.5 py-1 font-medium text-[#2563c9] hover:bg-blue-100 transition-colors"
+                >
+                  Isi Username
+                </button>
               </div>
 
               <div className="rounded-xl bg-[#f4f4f4] border border-[#e6e8ec] p-3 text-[11px] text-[#0f2f63]/75 leading-relaxed">
